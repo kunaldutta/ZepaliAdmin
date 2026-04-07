@@ -1,0 +1,1 @@
+/Users/kunaldutta/Documents/IndoNepAdmin/android/app/build/intermediates/cxx/RelWithDebInfo/6e56f5h3/obj/x86_64

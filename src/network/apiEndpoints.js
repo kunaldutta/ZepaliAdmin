@@ -1,0 +1,25 @@
+const API = {
+  HOME: 'home.php',
+  LOGIN: 'login.php',
+  PRODUCTS: 'products.php',
+  ADD_PRODUCT: 'add_product.php',
+  CATEGORIES: 'categories.php',
+  GET_PRODUCT_DETAIL: 'get_product_detail _admin.php',
+  ADD_CITY: 'add_city.php',
+  GET_CITIES: 'get_cities.php',
+  ADD_ROUTE: 'add_route.php',
+  ADD_BUS: 'add_bus.php',
+  GET_OPERATORS: 'get_operators.php',
+  ADD_OPERATOR: 'add_operator.php',
+  ADD_SCHEDULE: 'add_schedule.php',
+  GET_SCHEDULES: 'get_schedules.php',
+  GET_BUSES: 'get_buses.php',
+  GET_ROUTES: 'get_routes.php',
+  GET_ALL_SCHEDULES: 'getSchedulesByVendor.php',
+  GET_ADMIN_BOOKINGS: "get_user_booking_for_admin.php",
+  UPDATE_BOOKING_STATUS: "update_booking_admin.php",
+  GET_BUSES: "get_buses_admin.php",
+  RECHARGE: "recharge.php",
+};
+
+export default API;

@@ -1,0 +1,3 @@
+/Users/kunaldutta/Documents/GitHub/ZepaliAdmin/android/app/.cxx/Debug/q68736ww/x86/CMakeFiles/appmodules.dir
+/Users/kunaldutta/Documents/GitHub/ZepaliAdmin/android/app/.cxx/Debug/q68736ww/x86/CMakeFiles/edit_cache.dir
+/Users/kunaldutta/Documents/GitHub/ZepaliAdmin/android/app/.cxx/Debug/q68736ww/x86/CMakeFiles/rebuild_cache.dir
