@@ -4,6 +4,7 @@ import HomeScreen from '../Screens/Tabs/HomeScreen';
 import Recharge from '../Screens/Tabs/Recharge';
 import Transactions from '../Screens/Tabs/Transactions';
 import Profile from '../Screens/Tabs/Profile';
+import AdminOrderListScreen from '../Screens/Orders/AdminOrderListScreen'
 import Ionicons from 'react-native-vector-icons/Ionicons';
 
 const Tab = createBottomTabNavigator();
@@ -20,7 +21,10 @@ export default function MainTabs() {
 
             if (route.name === 'Home') {
               iconName = 'home-outline';
-            } else if (route.name === 'Recharge') {
+            } else if (route.name === 'Orders') {
+              iconName = 'bag-handle-outline';
+            }
+              else if (route.name === 'Recharge') {
               iconName = 'phone-portrait-outline';
             } else if (route.name === 'Transactions') {
               iconName = 'list-outline';
@@ -33,8 +37,10 @@ export default function MainTabs() {
         })}
       >
         <Tab.Screen name="Home" component={HomeScreen} />
-        <Tab.Screen name="RechargeScreen" component={RechargeScreen} />
+        <Tab.Screen name="Orders" component={AdminOrderListScreen} />
+        <Tab.Screen name="Recharge" component={Recharge} />
         <Tab.Screen name="Transactions" component={Transactions} />
+        
         <Tab.Screen name="Profile" component={Profile} />
       </Tab.Navigator>
     );

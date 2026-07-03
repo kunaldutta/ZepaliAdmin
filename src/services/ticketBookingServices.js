@@ -27,6 +27,7 @@ export const getOperators = async () => {
 };
 
 export const addBus = async (data) => {
+  console.log("addBus DATA:", data); // ✅ LOGGING THE DATA
   return await post(API.ADD_BUS, data);
 };
 

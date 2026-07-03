@@ -16,6 +16,7 @@ import {launchImageLibrary} from 'react-native-image-picker';
 import ColorPicker from 'react-native-wheel-color-picker';
 
 import CategoryPopup from '../../Components/CategoryPopup';
+import AttributeModal from '../../Components/AttributeModal';
 import { BASE_URL } from '../../network/apiClient';
 import { colors } from '../../styles/globalStyles';
 
@@ -45,6 +46,14 @@ const [variants,setVariants] = useState([]);
 const [images,setImages] = useState([]);
 
 const [loading,setLoading] = useState(false);
+const [returnable, setReturnable] = useState('');
+const [returnPolicy, setReturnPolicy] = useState('');
+const [productAttribute, setProductAttribute] =
+  useState('');
+const [showAttributeModal, setShowAttributeModal] =
+  useState(false);
+const [customAttribute, setCustomAttribute] =
+  useState('');
 
 
 /*
@@ -65,10 +74,15 @@ setProductNameHindi(product.product_name_hi || '');
 setProductNameNepali(product.product_name_ne || '');
 
 setSearchWords(product.search_words || '');
+setReturnable(product.returnable || '');
+setReturnPolicy(product.return_policy || '');
 
 setDescription(product.description || '');
 setDescriptionHindi(product.description_hi || '');
 setDescriptionNepali(product.description_ne || '');
+setProductAttribute(
+  product.product_attribute || ''
+);
 
 }
 
@@ -135,71 +149,101 @@ setImages(response.assets);
 
 const updateProduct = async () => {
 
-if(!productName || !categoryId){
+    if(!productName || !categoryId){
 
-Alert.alert("Error","Please fill required fields");
-return;
+    Alert.alert("Error","Please fill required fields");
+    return;
 
-}
+    }
 
-setLoading(true);
+    setLoading(true);
 
-const formData = new FormData();
+    const formData = new FormData();
 
-formData.append("product_id",product.id);
-formData.append("category_id",categoryId);
+    formData.append("product_id",product.id);
+    formData.append("category_id",categoryId);
 
-formData.append("product_name",productName);
-formData.append("product_name_hi",productNameHindi);
-formData.append("product_name_np",productNameNepali);
+    formData.append("product_name",productName);
+    formData.append("product_name_hi",productNameHindi);
+    formData.append("product_name_np",productNameNepali);
 
-formData.append("search_words",searchWords);
+    formData.append("search_words",searchWords);
 
-formData.append("description",description);
-formData.append("description_hi",descriptionHindi);
-formData.append("description_np",descriptionNepali);
+    formData.append("description",description);
+    formData.append("description_hi",descriptionHindi);
+    formData.append("description_np",descriptionNepali);
 
-formData.append("color_name",colorName);
-formData.append("color_code",colorCode);
+    formData.append("color_name",colorName);
+    formData.append("color_code",colorCode);
 
-formData.append("variants",JSON.stringify(variants));
+    formData.append("variants",JSON.stringify(variants));
+    formData.append('returnable', returnable);
+    formData.append(
+      'return_policy',
+      returnable === 'Y' ? returnPolicy : ''
+    );
+    formData.append(
+      'product_attribute',
+      productAttribute === 'Other'
+        ? customAttribute
+        : productAttribute || ''
+    );
+   
+    images.forEach((img, index) => {
 
-images.forEach((img,index)=>{
+  // Upload only newly selected local images
+  if (
+    img?.uri &&
+    (img.uri.startsWith('file://') ||
+     img.uri.startsWith('content://'))
+  ) {
 
-formData.append("images[]",{
-uri:img.uri,
-name:img.fileName || `product_${index}.jpg`,
-type:img.type || "image/jpeg"
+    const filename =
+      img.fileName ||
+      img.uri.split('/').pop() ||
+      `product_${index}.jpg`;
+
+    const extension =
+      filename.split('.').pop()?.toLowerCase();
+
+    const type =
+      img.type ||
+      `image/${extension || 'jpeg'}`;
+
+    formData.append('images[]', {
+      uri: img.uri,
+      name: filename,
+      type,
+    });
+  }
 });
 
-});
+    try{
 
-try{
+    const response = await fetch(
+    `${BASE_URL}/update_product.php`,
+    {
+    method:"POST",
+    body:formData
+    }
+    );
 
-const response = await fetch(
-`${BASE_URL}/update_product.php`,
-{
-method:"POST",
-body:formData
-}
-);
+    const result = await response.json();
 
-const result = await response.json();
+    setLoading(false);
 
-setLoading(false);
+    if(result.status === "success"){
+    Alert.alert("Success","Product Updated");
+    }else{
+    Alert.alert("Error",result.message);
+    }
 
-if(result.status === "success"){
-Alert.alert("Success","Product Updated");
-}else{
-Alert.alert("Error",result.message);
-}
+    }catch(error){
 
-}catch(error){
+    setLoading(false);
+    console.log(error);
 
-setLoading(false);
-console.log(error);
-
-}
+    }
 
 };
 
@@ -286,6 +330,31 @@ onPress={()=>setShowCategoryPopup(true)}
 </Text>
 </TouchableOpacity>
 
+{/* ATTRIBUTES */}
+<TouchableOpacity
+  style={styles.input}
+  onPress={() => setShowAttributeModal(true)}
+>
+  <Text
+    style={{
+      color: productAttribute
+        ? '#000'
+        : '#888',
+    }}
+  >
+    {productAttribute ||
+      'Select Product Attribute'}
+  </Text>
+</TouchableOpacity>
+{productAttribute === 'Other' && (
+  <TextInput
+    style={styles.input}
+    placeholder="Enter Product Attribute"
+    placeholderTextColor={colors.placeholderTextColor}
+    value={customAttribute}
+    onChangeText={setCustomAttribute}
+  />
+)}
 
 {/* PRODUCT NAME */}
 
@@ -392,6 +461,55 @@ onChangeText={setDescriptionNepali}
 multiline
 />
 
+<Text style={styles.label}>Returnable Product?</Text>
+
+<View
+  style={{
+    flexDirection: 'row',
+    marginBottom: 15,
+  }}>
+
+  <TouchableOpacity
+    style={[
+      styles.countryBtn,
+      returnable === 'Y' && styles.countrySelected,
+    ]}
+    onPress={() => setReturnable('Y')}>
+    <Text
+      style={[
+        styles.countryText,
+        returnable === 'Y' && {color: '#fff'},
+      ]}>
+      Yes
+    </Text>
+  </TouchableOpacity>
+
+  <TouchableOpacity
+    style={[
+      styles.countryBtn,
+      returnable === 'N' && styles.countrySelected,
+    ]}
+    onPress={() => setReturnable('N')}>
+    <Text
+      style={[
+        styles.countryText,
+        returnable === 'N' && {color: '#fff'},
+      ]}>
+      No
+    </Text>
+  </TouchableOpacity>
+
+</View>
+
+{returnable === 'Y' && (
+  <TextInput
+    style={styles.description}
+    placeholder="Return Policy"
+    value={returnPolicy}
+    onChangeText={setReturnPolicy}
+    multiline
+  />
+)}
 
 {/* VARIANT EDIT */}
 
@@ -494,8 +612,26 @@ onPress={addColor}
 visible={showCategoryPopup}
 onClose={()=>setShowCategoryPopup(false)}
 onSelect={(cat)=>{
+
 setCategoryId(cat.id);
 setCategoryName(cat.category_name);
+
+setProductAttribute('');
+
+}}
+/>
+<AttributeModal
+  visible={showAttributeModal}
+  categoryId={categoryId}
+  onClose={() => setShowAttributeModal(false)}
+  onSelectAttribute={(item) => {
+
+  setProductAttribute(
+    item.attribute_name
+  );
+
+  setShowAttributeModal(false);
+
 }}
 />
 
@@ -606,6 +742,22 @@ marginRight:10,
 marginBottom:10
 },
 
-bottomButtons:{padding:20}
+bottomButtons:{padding:20},
+countryBtn:{
+  flex:1,
+  padding:12,
+  borderWidth:1,
+  borderRadius:8,
+  marginRight:10,
+},
+
+countrySelected:{
+  backgroundColor:'#6A1B9A',
+},
+
+countryText:{
+  fontWeight:'600',
+  textAlign:'center',
+},
 
 });

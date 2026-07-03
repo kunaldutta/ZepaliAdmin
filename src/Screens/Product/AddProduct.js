@@ -20,6 +20,8 @@ import VariantPopup from '../../Components/VariantPopup';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { BASE_URL } from '../../network/apiClient';
 import { colors } from '../../styles/globalStyles';
+import OfferModal from '../../Components/OfferModal';
+import AttributeModal from '../../Components/AttributeModal';
 
 export default function AddProduct({navigation}) {
 
@@ -53,6 +55,21 @@ const [variants,setVariants] = useState([]);
 const [images,setImages] = useState([]);
 
 const [loading,setLoading] = useState(false);
+const [showOfferModal, setShowOfferModal] = useState(false);
+
+const [selectedOffer, setSelectedOffer] = useState(null);
+const [returnable, setReturnable] = useState('');
+const [returnPolicy, setReturnPolicy] = useState(
+  'Return will be applied until 4 days after delivery',
+);
+const [showAttributeModal, setShowAttributeModal] =
+  useState(false);
+
+const [selectedAttribute, setSelectedAttribute] =
+  useState(null);
+
+const [customAttribute, setCustomAttribute] =
+  useState('');
 
 
 /* GET USER */
@@ -90,6 +107,10 @@ setDescriptionNepali('');
 setOfferPercentage('');
 setVariants([]);
 setImages([]);
+setReturnable('');
+setReturnPolicy(
+  'Return will be applied until 4 days after delivery',
+);
 };
 
 
@@ -131,7 +152,10 @@ if(variants.length === 0){
 Alert.alert("Error","Please add variants");
 return;
 }
-
+if (!returnable) {
+  Alert.alert('Error', 'Please select returnable option');
+  return;
+}
 setLoading(true);
 
 const formData = new FormData();
@@ -158,12 +182,27 @@ formData.append("description_np",descriptionNepali);
 formData.append("offer_percentage",offerPercentage);
 
 formData.append("variants",JSON.stringify(variants));
+formData.append(
+  "offer_id",
+  selectedOffer?.id || ''
+);
+formData.append('returnable', returnable);
+formData.append('return_policy', returnPolicy);
+
+formData.append(
+  'product_attribute',
+  selectedAttribute?.attribute_name === 'Other'
+    ? customAttribute
+    : selectedAttribute?.attribute_name || ''
+);
 
 images.forEach((img)=>{
 const uri = img.uri;
 const filename = uri.split('/').pop();
 const match = /\.(\w+)$/.exec(filename);
 const type = match ? `image/${match[1]}` : `image`;
+
+console.log('DATA ====',formData);
 
 formData.append("images[]",{
 uri,
@@ -263,6 +302,29 @@ onPress={()=>setCountryCode('+977')}>
 </Text>
 </TouchableOpacity>
 
+{/* ATTRIBUTE */}
+<TouchableOpacity
+  style={styles.input}
+  onPress={() => setShowAttributeModal(true)}
+>
+  <Text
+    style={{
+      color: selectedAttribute ? '#000' : '#888',
+    }}>
+    {selectedAttribute?.attribute_name ||
+      'Select Product Attribute'}
+  </Text>
+</TouchableOpacity>
+{selectedAttribute?.attribute_name === 'Other' && (
+  <TextInput
+    style={styles.input}
+    placeholder="Enter Product Attribute"
+    placeholderTextColor={colors.placeholderTextColor}
+    value={customAttribute}
+    onChangeText={setCustomAttribute}
+  />
+)}
+
 {/* PRODUCT NAME */}
 <TextInput style={styles.input} placeholder="Product Name (English)" placeholderTextColor={colors.placeholderTextColor} value={productName} onChangeText={setProductName}/>
 <TextInput style={styles.input} placeholderTextColor={colors.placeholderTextColor} placeholder="Product Name (Hindi)" value={productNameHindi} onChangeText={setProductNameHindi}/>
@@ -295,14 +357,71 @@ sliderSize={30}
 <TextInput style={styles.description} placeholderTextColor={colors.placeholderTextColor} placeholder="Description (Nepali)" value={descriptionNepali} onChangeText={setDescriptionNepali} multiline/>
 
 {/* OFFER */}
-<TextInput
-style={styles.input}
-placeholder="Offer %"
-value={offerPercentage}
-onChangeText={setOfferPercentage}
-keyboardType="numeric"
-placeholderTextColor={colors.placeholderTextColor}
-/>
+
+<TouchableOpacity
+  style={styles.input}
+  onPress={() => setShowOfferModal(true)}
+>
+  <Text
+    style={{
+      color: selectedOffer ? '#000' : '#888',
+    }}>
+    {selectedOffer
+      ? `${selectedOffer.title} (${selectedOffer.offer_percentage}% OFF)`
+      : 'Select Offer'}
+  </Text>
+</TouchableOpacity>
+
+{/* RETURNABLE */}
+
+<Text style={styles.label}>Returnable Product?</Text>
+
+<View
+  style={{
+    flexDirection: 'row',
+    marginBottom: 15,
+  }}>
+  
+  <TouchableOpacity
+    style={[
+      styles.countryBtn,
+      returnable === 'Y' && styles.countrySelected,
+    ]}
+    onPress={() => setReturnable('Y')}>
+    <Text
+      style={[
+        styles.countryText,
+        returnable === 'Y' && {color: '#fff'},
+      ]}>
+      Yes
+    </Text>
+  </TouchableOpacity>
+
+  <TouchableOpacity
+    style={[
+      styles.countryBtn,
+      returnable === 'N' && styles.countrySelected,
+    ]}
+    onPress={() => setReturnable('N')}>
+    <Text
+      style={[
+        styles.countryText,
+        returnable === 'N' && {color: '#fff'},
+      ]}>
+      No
+    </Text>
+  </TouchableOpacity>
+</View>
+{returnable === 'Y' && (
+  <TextInput
+    style={styles.description}
+    placeholder="Return Policy"
+    placeholderTextColor={colors.placeholderTextColor}
+    value={returnPolicy}
+    onChangeText={setReturnPolicy}
+    multiline
+  />
+)}
 
 {/* VARIANTS */}
 <TouchableOpacity style={styles.input} onPress={()=>setShowVariantPopup(true)}>
@@ -341,13 +460,45 @@ onClose={()=>setShowCategoryPopup(false)}
 onSelect={(cat)=>{
 setCategoryId(cat.id);
 setCategoryName(cat.category_name);
+setSelectedAttribute(null);
+setCustomAttribute('');
 }}
 />
 
 <VariantPopup
-visible={showVariantPopup}
-onClose={()=>setShowVariantPopup(false)}
-onSave={(data)=>setVariants(data)}
+  visible={showVariantPopup}
+  categoryId={categoryId}
+  onClose={() => setShowVariantPopup(false)}
+  onSave={(data) => setVariants(data)}
+/>
+
+
+<OfferModal
+  visible={showOfferModal}
+  onClose={() => setShowOfferModal(false)}
+  onSelectOffer={(offer) => {
+
+    setSelectedOffer(offer);
+
+    setOfferPercentage(
+      offer.offer_percentage.toString(),
+    );
+
+    setShowOfferModal(false);
+  }}
+/>
+
+<AttributeModal
+  visible={showAttributeModal}
+  categoryId={categoryId}
+  onClose={() => setShowAttributeModal(false)}
+  onSelectAttribute={(attribute) => {
+
+    setSelectedAttribute(attribute);
+
+    setShowAttributeModal(false);
+
+  }}
 />
 
 </SafeAreaView>

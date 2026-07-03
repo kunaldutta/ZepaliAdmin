@@ -1,5 +1,6 @@
 import messaging from '@react-native-firebase/messaging';
-import {PermissionsAndroid, Platform, Alert} from 'react-native';
+import notifee, { AndroidImportance } from '@notifee/react-native';
+import { PermissionsAndroid, Platform } from 'react-native';
 
 /* =========================
    REQUEST PERMISSION
@@ -26,27 +27,73 @@ export async function requestUserPermission() {
    GET FCM TOKEN
 ========================= */
 export async function getFCMToken() {
-  const token = await messaging().getToken();
-  console.log('🔥 FCM Token:', token);
 
+  await messaging().registerDeviceForRemoteMessages();
+
+  const token = await messaging().getToken();
+
+  console.log('FCM Token:', token);
+  
+  console.log('🔥 FCM Token:', token);
   return token;
 }
 
 /* =========================
-   FOREGROUND HANDLER
+   CREATE CHANNEL (IMPORTANT)
+========================= */
+async function createChannel() {
+  await notifee.createChannel({
+    id: 'default',
+    name: 'Default Channel',
+    importance: AndroidImportance.HIGH,
+  });
+}
+
+/* =========================
+   FOREGROUND + CLICK HANDLER
 ========================= */
 export function notificationListener(navigation) {
-  // Foreground
+
+  // ✅ Create channel once
+  createChannel();
+
+  /* =========================
+     FOREGROUND MESSAGE
+  ========================= */
   messaging().onMessage(async remoteMessage => {
     console.log('🔥 Foreground:', remoteMessage);
 
-    Alert.alert(
-      remoteMessage.notification?.title || 'Notification',
-      remoteMessage.notification?.body || '',
+    const title = String(
+      remoteMessage?.notification?.title ||
+      remoteMessage?.data?.title ||
+      'Notification'
     );
+
+    const body = String(
+      remoteMessage?.notification?.body ||
+      remoteMessage?.data?.body ||
+      ''
+    );
+
+    await notifee.displayNotification({
+      title,
+      body,
+      data: remoteMessage.data,
+
+      android: {
+        channelId: 'default',
+        smallIcon: 'ic_notification', // ✅ MUST EXIST
+        importance: AndroidImportance.HIGH,
+        pressAction: {
+          id: 'default',
+        },
+      },
+    });
   });
 
-  // Background click
+  /* =========================
+     BACKGROUND CLICK
+  ========================= */
   messaging().onNotificationOpenedApp(remoteMessage => {
     console.log('👉 Opened from background:', remoteMessage);
 
@@ -56,7 +103,9 @@ export function notificationListener(navigation) {
     }
   });
 
-  // Quit state click
+  /* =========================
+     QUIT STATE CLICK
+  ========================= */
   messaging()
     .getInitialNotification()
     .then(remoteMessage => {
@@ -69,6 +118,21 @@ export function notificationListener(navigation) {
         }
       }
     });
+
+  /* =========================
+     NOTIFEE CLICK (FOREGROUND)
+  ========================= */
+  notifee.onForegroundEvent(({ type, detail }) => {
+    if (type === 1) { // EventType.PRESS
+      const data = detail.notification?.data;
+
+      console.log('🔥 CLICK DATA:', data);
+
+      if (data?.screen && navigation) {
+        navigation.navigate(data.screen);
+      }
+    }
+  });
 }
 
 /* =========================

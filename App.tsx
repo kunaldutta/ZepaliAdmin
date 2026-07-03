@@ -1,8 +1,6 @@
-import React, {useEffect} from 'react';
+import React, {JSX, useEffect, useRef} from 'react';
 import {StatusBar, StyleSheet, useColorScheme} from 'react-native';
-import {
-  SafeAreaProvider,
-} from 'react-native-safe-area-context';
+import {SafeAreaProvider} from 'react-native-safe-area-context';
 
 import {NavigationContainer} from '@react-navigation/native';
 import {createNativeStackNavigator} from '@react-navigation/native-stack';
@@ -27,13 +25,20 @@ import BusSchedulesScreen from './src/Screens/TicketBooking/BusSchedulesScreen';
 import AdminBookingsScreen from './src/Screens/TicketBooking/AdminBookingsScreen';
 import BusListScreen from './src/Screens/TicketBooking/BusListScreen';
 import RechargeScreen from './src/Screens/Rechages/RechargeScreen';
+import AssignOfferScreen from './src/Screens/Offers/AssignOfferScreen';
+import AddOfferScreen from './src/Screens/Offers/AddOfferScreen'
+import AdminOrderListScreen from './src/Screens/Orders/AdminOrderListScreen';
+import AdminOrderDetailsScreen from './src/Screens/Orders/AdminOrderDetailsScreen';
 
-// 🔔 Notification Service
+// Firebase + Notifee
+import messaging from '@react-native-firebase/messaging';
+import notifee, {AndroidImportance} from '@notifee/react-native';
+
+
+// Notification Service
 import {
   requestUserPermission,
   getFCMToken,
-  notificationListener,
-  backgroundHandler,
 } from './src/services/NotificationService';
 
 const Stack = createNativeStackNavigator();
@@ -41,21 +46,88 @@ const Stack = createNativeStackNavigator();
 function App(): JSX.Element {
   const isDarkMode = useColorScheme() === 'dark';
 
-  // 🔥 PUSH NOTIFICATION SETUP
+  // ✅ Prevent duplicate notifications
+  const lastMessageId = useRef<string | null>(null);
+
+  /* =========================
+     INITIAL SETUP
+  ========================= */
   useEffect(() => {
     requestUserPermission();
     getFCMToken();
-    notificationListener(); // can pass navigation later
-    backgroundHandler();
+
+    // Background handler
+    messaging().setBackgroundMessageHandler(async remoteMessage => {
+      console.log('📩 Background:', remoteMessage);
+    });
   }, []);
 
+  /* =========================
+     NOTIFEE SETUP + FOREGROUND
+  ========================= */
+  useEffect(() => {
+    async function setup() {
+      await notifee.createChannel({
+        id: 'default',
+        name: 'Default',
+        importance: AndroidImportance.HIGH,
+      });
+    }
+
+    setup();
+
+    const unsubscribe = messaging().onMessage(async remoteMessage => {
+
+      try {
+        // ✅ Prevent duplicate
+        if (lastMessageId?.current === (remoteMessage.messageId)) {
+          return;
+        }
+        lastMessageId.current = remoteMessage.messageId ?? null ;
+
+        // ✅ USE DATA PAYLOAD
+        const title =
+          typeof remoteMessage?.data?.title === 'string'
+            ? remoteMessage.data.title
+            : 'Notification';
+
+        const body =
+          typeof remoteMessage?.data?.body === 'string'
+            ? remoteMessage.data.body
+            : 'You have a new update';
+
+        await notifee.displayNotification({
+          title,
+          body,
+
+          android: {
+            channelId: 'default',
+            smallIcon: 'ic_notification', // ✅ correct icon
+            importance: AndroidImportance.HIGH,
+            pressAction: {
+              id: 'default',
+            },
+          },
+
+          data: remoteMessage.data, // ✅ pass data for click handling
+        });
+      } catch (error) {
+        console.log('❌ NOTIFEE ERROR:', error);
+      }
+    });
+
+    return unsubscribe;
+  }, []);
+
+  /* =========================
+     NAVIGATION
+  ========================= */
   return (
     <SafeAreaProvider>
       <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
 
       <NavigationContainer>
         <Stack.Navigator screenOptions={{headerShown: false}}>
-
           <Stack.Screen name="Login" component={Login} />
           <Stack.Screen name="MainTabs" component={MainTabs} />
           <Stack.Screen name="SignUp" component={SignUp} />
@@ -77,9 +149,13 @@ function App(): JSX.Element {
           <Stack.Screen name="AdminBookingsScreen" component={AdminBookingsScreen} />
           <Stack.Screen name="BusListScreen" component={BusListScreen} />
           <Stack.Screen name="RechargeScreen" component={RechargeScreen} />
+          <Stack.Screen name="AssignOfferScreen" component={AssignOfferScreen} />
+          <Stack.Screen name="AddOfferScreen" component={AddOfferScreen} />
+          <Stack.Screen name="AdminOrderListScreen" component={AdminOrderListScreen} />
+          <Stack.Screen name="AdminOrderDetailsScreen" component={AdminOrderDetailsScreen} />
+          
         </Stack.Navigator>
       </NavigationContainer>
-
     </SafeAreaProvider>
   );
 }

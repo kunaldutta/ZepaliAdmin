@@ -39,7 +39,6 @@ useEffect(() => {
     // ✅ Request permission (iOS)
     const authStatus = await messaging().requestPermission();
     const uuid = await DeviceInfo.getUniqueId();
-    //const uuid = uuidv4();
     console.log('Permission granted==', uuid);
       setUuid(uuid);
     const enabled =

@@ -22,33 +22,23 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 /* IMAGE WITH LOADER */
 
 const ImageWithLoader = ({uri, style, resizeMode}) => {
-
 const [loading,setLoading] = useState(true);
 
 return(
-
-<View style={{justifyContent:'center',alignItems:'center'}}>
-{console.log('IMAGE ===', uri)}
-{loading && (
-<ActivityIndicator
-size="small"
-color="#000"
-style={{position:'absolute'}}
-/>
-)}
-<Image
-source={{uri:BASE_URL+uri}}
-style={style}
-resizeMode={resizeMode}
-onLoadEnd={()=>setLoading(false)}
-/>
-
-
-</View>
-
-);
-
-};
+  <View style={{justifyContent:'center',alignItems:'center', width:'100%'}}>
+      {console.log("Loading image:",BASE_URL+uri)}
+    {loading && (
+    <ActivityIndicator size="small" color="#000" style={{position:'absolute'}}/>
+    )}
+    <Image
+    source={{uri:BASE_URL+uri}}
+    style={style}
+    resizeMode={resizeMode}
+    onLoadEnd={()=>setLoading(false)}
+    />
+  </View>
+  );
+  };
 
 
 
@@ -60,7 +50,7 @@ const [products,setProducts] = useState([]);
 const [search,setSearch] = useState('');
 const [refreshing,setRefreshing] = useState(false);
 const [lang,setLang] = useState("en");
-const [userDetailData, setUserDetailData] = useState(null);
+const [userDetailData, setUserDetailData] = useState([]);
 
 useEffect(()=>{
  loadHome();
@@ -75,30 +65,24 @@ const loadHome = async () => {
  try{
   const userData = await AsyncStorage.getItem('USER_DATA');
   const user = JSON.parse(userData);
+
   const userAccessData = await AsyncStorage.getItem('USER_ACCESS_DATA');
-  const userDetailData = JSON.parse(userAccessData);
-  console.log('User Data:', userDetailData); // ✅ DEBUG LOG
-  setUserDetailData(userDetailData);
- console.log("Loading home data for lang:", lang);
+  const parsedAccess = JSON.parse(userAccessData) || [];
+  setUserDetailData(parsedAccess);
 
- setRefreshing(true);
+  setRefreshing(true);
 
- const json = await getHomeData(lang, user?.id);
+  const json = await getHomeData(lang, user?.id);
 
- console.log("Home API response:", json);
-
- setOffers(json?.offers || []);
- setCategories(json?.categories || []);
- setProducts(json?.products || []);
+  setOffers(json?.offers || []);
+  setCategories(json?.categories || []);
+  setProducts(json?.products || []);
 
  }catch(error){
-
- console.log("API ERROR:",error);
-
+  console.log("API ERROR:",error);
  }
 
  setRefreshing(false);
-
 };
 
 
@@ -106,11 +90,8 @@ const loadHome = async () => {
 /* GET CATEGORY NAME */
 
 const getCategoryName = (id) => {
-
   const cat = categories.find(c => c.id == id);
-
   return cat ? cat.category_name : '';
-
 };
 
 
@@ -121,27 +102,21 @@ const renderOffer = ({item}) => (
 
 <View style={styles.offerContainer}>
 
-    <ImageWithLoader
-    uri={item.image}
-    style={styles.offerImg}
-    resizeMode="contain"
-    />
+<ImageWithLoader
+uri={item.image}
+style={styles.offerImg}
+resizeMode="contain"
+/>
 
-    <View style={styles.offerTextContainer}>
-
-    <Text style={styles.offerTitle}>
-    {item.title}
-    </Text>
-
-    <Text style={styles.offerDiscount}>
-    {item.offer_percentage}% OFF on ₹{item.offer_on_amount}
-    </Text>
-
-    <Text style={styles.offerCategory}>
-    For: {getCategoryName(item.apply_for_category)}
-    </Text>
-
-    </View>
+<View style={styles.offerTextContainer}>
+<Text style={styles.offerTitle}>{item.title}</Text>
+<Text style={styles.offerDiscount}>
+{item.offer_percentage}% OFF on ₹{item.offer_on_amount}
+</Text>
+<Text style={styles.offerCategory}>
+For: {getCategoryName(item.apply_for_category)}
+</Text>
+</View>
 
 </View>
 
@@ -153,73 +128,65 @@ const renderOffer = ({item}) => (
 
 const renderCategory = ({item}) => {
   
-   const isApproved = userDetailData.some(
-      (userItem) =>
-        ((userItem?.admin_access === 'owner') ||Number(userItem.category_id) === Number(item.id)) &&
-        userItem.status === 'approved' &&
-        (userItem.admin_access !== 'pending' || userItem.admin_access !== 'rejected')
-        && userItem.admin_access !== 'External User'
-    );
-  
-  
-  return(
- // ✅ DEBUG LOG
+const isApproved = userDetailData?.some(
+(userItem) =>
+((userItem?.admin_access === 'owner') || Number(userItem.category_id) === Number(item.id)) &&
+userItem.status === 'approved' &&
+(userItem.admin_access !== 'pending' || userItem.admin_access !== 'rejected') &&
+userItem.admin_access !== 'External User'
+);
 
-    <View style={[
-    styles.categoryBox,
-    !isApproved && { opacity: 0.4 } // 👈 fade effect
-    ]}>
+return(
+<View style={[
+styles.categoryBox,
+!isApproved && { opacity: 0.4 }
+]}>
 
-      <View style={styles.categoryImageContainer}>
+<View style={styles.categoryImageContainer}>
+<ImageWithLoader
+uri={item.image}
+style={styles.categoryImg}
+resizeMode="contain"
+/>
+</View>
 
-      <ImageWithLoader
-      uri={item.image}
-      style={styles.categoryImg}
-      resizeMode="contain"
-      />
+<Text style={styles.categoryText}>
+{item.category_name}
+</Text>
 
-      </View>
-
-      <Text style={styles.categoryText}>
-      {item.category_name}
-      </Text>
-
-    </View>
-
-)};
+</View>
+);
+};
 
 
 
 /* PRODUCTS */
 
 const renderProduct = ({item}) => {
-  console.log('User Detail Data in renderProduct: item', item.category_id); 
-   console.log('User Detail Data in renderProduct: Data', userDetailData); 
-   const isApproved = userDetailData.some(
-      (userItem) =>
-        ((Number(userItem.category_id) === Number(item.category_id) &&
-        userItem.status === 'approved' &&
-        userItem.admin_access !== 'pending')) ||
-        userItem.admin_access === 'owner'
-    );
-  console.log('User Detail Data in renderProduct: Data', isApproved);
-  return(
 
-  <TouchableOpacity
-    disabled={!isApproved}
-    style={[styles.productBox, !isApproved && { opacity: 0.4 }]}
-    onPress={()=>{
-      navigation.navigate("ProductDetailScreen",{
-        productId:item.id,
-        colorCode: item.color_code
-    })
-    }
-    }
-  >
+const isApproved = userDetailData?.some(
+(userItem) =>
+((Number(userItem.category_id) === Number(item.category_id) &&
+userItem.status === 'approved' &&
+userItem.admin_access !== 'pending')) ||
+userItem.admin_access === 'owner'
+);
+
+return(
+<TouchableOpacity
+disabled={!isApproved}
+style={[styles.productBox, !isApproved && { opacity: 0.4 }]}
+onPress={()=>{
+navigation.navigate("ProductDetailScreen",{
+productId:item.id,
+colorCode: item.color_code
+})
+}}
+>
 
 <ImageWithLoader
 uri={item.image}
-style={styles.offerImg}
+style={styles.productImg}
 resizeMode="contain"
 />
 
@@ -228,8 +195,8 @@ resizeMode="contain"
 </Text>
 
 </TouchableOpacity>
-
-)};
+);
+};
 
 
 
@@ -238,42 +205,18 @@ return(
 <SafeAreaView style={styles.safeArea}>
 
 <View style={styles.header}>
-
 <Text style={styles.headerTitle}>Home</Text>
-
 <TouchableOpacity onPress={loadHome}>
 <Ionicons name="refresh" size={24} color="#000" />
 </TouchableOpacity>
-
 </View>
 
 
 
-{/* LANGUAGE SWITCH */}
-
 <View style={styles.langContainer}>
-
-<TouchableOpacity
-style={[styles.langBtn, lang==="en" && styles.activeLang]}
-onPress={()=>setLang("en")}
->
-<Text>EN</Text>
-</TouchableOpacity>
-
-<TouchableOpacity
-style={[styles.langBtn, lang==="hi" && styles.activeLang]}
-onPress={()=>setLang("hi")}
->
-<Text>HI</Text>
-</TouchableOpacity>
-
-<TouchableOpacity
-style={[styles.langBtn, lang==="ne" && styles.activeLang]}
-onPress={()=>setLang("ne")}
->
-<Text>NE</Text>
-</TouchableOpacity>
-
+<TouchableOpacity style={[styles.langBtn, lang==="en" && styles.activeLang]} onPress={()=>setLang("en")}><Text>EN</Text></TouchableOpacity>
+<TouchableOpacity style={[styles.langBtn, lang==="hi" && styles.activeLang]} onPress={()=>setLang("hi")}><Text>HI</Text></TouchableOpacity>
+<TouchableOpacity style={[styles.langBtn, lang==="ne" && styles.activeLang]} onPress={()=>setLang("ne")}><Text>NE</Text></TouchableOpacity>
 </View>
 
 
@@ -286,17 +229,8 @@ onPress={()=>setLang("ne")}
 
 
 
-{/* SEARCH */}
-
 <View style={styles.searchContainer}>
-
-<Ionicons
-name="search"
-size={22}
-color="#777"
-style={styles.searchIcon}
-/>
-
+<Ionicons name="search" size={22} color="#777" style={styles.searchIcon}/>
 <TextInput
 placeholder="Search product..."
 placeholderTextColor={colors.placeholderTextColor}
@@ -304,12 +238,9 @@ style={styles.searchInput}
 value={search}
 onChangeText={setSearch}
 />
-
 </View>
 
 
-
-{/* OFFERS */}
 
 <Text style={styles.title}>Offers</Text>
 
@@ -323,8 +254,6 @@ showsHorizontalScrollIndicator={false}
 
 
 
-{/* CATEGORIES */}
-
 <Text style={styles.title}>Categories</Text>
 
 <FlatList
@@ -333,12 +262,11 @@ renderItem={renderCategory}
 keyExtractor={(item)=>item.id.toString()}
 numColumns={3}
 scrollEnabled={false}
-columnWrapperStyle={{justifyContent:'space-between', paddingHorizontal:10}}
+contentContainerStyle={{paddingHorizontal:10}}
+columnWrapperStyle={{justifyContent:'space-between', marginBottom:10}}
 />
 
 
-
-{/* PRODUCTS */}
 
 <Text style={styles.title}>Products</Text>
 
@@ -348,15 +276,14 @@ renderItem={renderProduct}
 keyExtractor={(item)=>item.id.toString()}
 numColumns={2}
 scrollEnabled={false}
-columnWrapperStyle={{justifyContent:'space-between', paddingHorizontal:10}}
+contentContainerStyle={{paddingHorizontal:10}}
+columnWrapperStyle={{justifyContent:'space-between'}}
 />
 
 </ScrollView>
 
 </SafeAreaView>
-
 );
-
 }
 
 
@@ -365,10 +292,7 @@ columnWrapperStyle={{justifyContent:'space-between', paddingHorizontal:10}}
 
 const styles = StyleSheet.create({
 
-safeArea:{
-flex:1,
-backgroundColor:"#fff"
-},
+safeArea:{ flex:1, backgroundColor:"#fff" },
 
 header:{
 flexDirection:'row',
@@ -379,10 +303,7 @@ borderBottomWidth:1,
 borderColor:'#eee'
 },
 
-headerTitle:{
-fontSize:20,
-fontWeight:'bold'
-},
+headerTitle:{ fontSize:20, fontWeight:'bold' },
 
 langContainer:{
 flexDirection:'row',
@@ -398,9 +319,7 @@ backgroundColor:"#eee",
 borderRadius:6
 },
 
-activeLang:{
-backgroundColor:"#ddd"
-},
+activeLang:{ backgroundColor:"#ddd" },
 
 searchContainer:{
 flexDirection:'row',
@@ -411,14 +330,9 @@ borderRadius:10,
 paddingHorizontal:10
 },
 
-searchIcon:{
-marginRight:5
-},
+searchIcon:{ marginRight:5 },
 
-searchInput:{
-flex:1,
-padding:10
-},
+searchInput:{ flex:1, padding:10 },
 
 title:{
 fontSize:20,
@@ -427,9 +341,9 @@ marginLeft:10,
 marginTop:15
 },
 
-offerContainer:{
-margin:10
-},
+/* OFFERS */
+
+offerContainer:{ marginLeft:10, marginRight:5 },
 
 offerImg:{
 width:200,
@@ -446,29 +360,20 @@ padding:6,
 borderRadius:6
 },
 
-offerTitle:{
-color:"#fff",
-fontSize:16,
-fontWeight:"bold"
-},
+offerTitle:{ color:"#fff", fontSize:16, fontWeight:"bold" },
+offerDiscount:{ color:"#fff", fontSize:13 },
+offerCategory:{ color:"#fff", fontSize:12 },
 
-offerDiscount:{
-color:"#fff",
-fontSize:13
-},
-
-offerCategory:{
-color:"#fff",
-fontSize:12
-},
+/* CATEGORIES */
 
 categoryBox:{
 alignItems:"center",
-margin:10
+width:'32%',
+marginBottom:15
 },
 
 categoryImageContainer:{
-width:110,
+width:'100%',
 height:90,
 backgroundColor:"#ddd",
 borderRadius:10,
@@ -476,29 +381,29 @@ justifyContent:"center",
 alignItems:"center"
 },
 
-categoryImg:{
-width:90,
-height:70
-},
+categoryImg:{ width:90, height:70 },
 
 categoryText:{
 fontSize:14,
-marginTop:5
+marginTop:5,
+textAlign:'center'
 },
 
+/* PRODUCTS */
+
 productBox:{
-margin:10,
 borderWidth:1,
 borderColor:"#ddd",
 padding:10,
 borderRadius:10,
-width:'46%',
+width:'48%',
+marginBottom:15,
 backgroundColor:"#fff"
 },
 
 productImg:{
 width:'100%',
-height:150,
+height:140,
 borderRadius:10
 },
 

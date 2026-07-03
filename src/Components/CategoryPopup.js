@@ -15,36 +15,63 @@ export default function CategoryPopup({ visible, onClose, onSelect }) {
   const [categories, setCategories] = useState([]);
 
   const fetchCategories = async () => {
-    try {
-      const userData = await AsyncStorage.getItem('USER_ACCESS_DATA');
-      const userDetailData = JSON.parse(userData) || [];
+  try {
 
-      // ✅ Approved category IDs
-      const approvedCategoryIds = userDetailData
-        .filter(
-          (u) =>
-            u.status === 'approved' &&
-            (u.admin_access !== 'pending' || u.admin_access !== 'rejected')
-        )
-        .map((u) => Number(u.category_id));
+    const userData = await AsyncStorage.getItem('USER_ACCESS_DATA');
 
-      const res = await fetch(`${BASE_URL}/get_categories.php`);
-      const json = await res.json();
+    if (!userData) {
+      setCategories([]);
+      return;
+    }
 
-      if (json.status === "success") {
+    const parsedData = JSON.parse(userData);
 
-        // ✅ FILTER ONLY APPROVED CATEGORIES
-        const filteredCategories = json.data.filter((item) =>
-          approvedCategoryIds.includes(Number(item.id))
-        );
+    const userDetailData = Array.isArray(parsedData)
+      ? parsedData
+      : [parsedData];
 
-        setCategories(filteredCategories);
+
+    const res = await fetch(`${BASE_URL}/get_categories.php`);
+    const json = await res.json();
+
+    if (json.status === 'success') {
+
+      // Owner with ALL access
+      const hasAllAccess = userDetailData.some(
+        item =>
+          item.category_id === 'all' &&
+          item.status === 'approved'
+      );
+
+      if (hasAllAccess) {
+        setCategories(json.data);
+        return;
       }
 
-    } catch (e) {
-      console.log(e);
+      // Approved category IDs
+      const approvedCategoryIds = userDetailData
+        .filter(
+          item =>
+            item.status === 'approved'
+        )
+        .map(
+          item => Number(item.category_id)
+        );
+
+
+      const filteredCategories = json.data.filter(
+        item =>
+          approvedCategoryIds.includes(Number(item.id))
+      );
+
+
+      setCategories(filteredCategories);
     }
-  };
+
+  } catch (e) {
+    console.log('CATEGORY ERROR:', e);
+  }
+};
 
   useEffect(() => {
     if (visible) {

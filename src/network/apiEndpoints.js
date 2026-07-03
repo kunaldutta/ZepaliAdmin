@@ -4,7 +4,7 @@ const API = {
   PRODUCTS: 'products.php',
   ADD_PRODUCT: 'add_product.php',
   CATEGORIES: 'categories.php',
-  GET_PRODUCT_DETAIL: 'get_product_detail _admin.php',
+  GET_PRODUCT_DETAIL: 'get_product_detail_admin.php',
   ADD_CITY: 'add_city.php',
   GET_CITIES: 'get_cities.php',
   ADD_ROUTE: 'add_route.php',
@@ -20,6 +20,22 @@ const API = {
   UPDATE_BOOKING_STATUS: "update_booking_admin.php",
   GET_BUSES: "get_buses_admin.php",
   RECHARGE: "recharge.php",
+  GET_PRODUCTS: "admin_get_products.php",
+  GET_OFFERS: "admin_get_offers.php",
+  ASSIGN_OFFER: "assign_offer.php",
+  ADD_OFFER: 'admin_add_offer.php',
+  GET_MEASUREMENTS: 'get_measurements.php',
+  GET_ADMIN_ORDERS: 'admin_order/get_admin_orders.php',
+  GET_ADMIN_ORDER_DETAILS: '/admin_order/get_admin_order_details.php',
+
+  GET_DELIVERY_MEMBERS: '/admin_order/get_delivery_members.php',
+
+  ASSIGN_DELIVERY_MEMBER: '/admin_order/assign_delivery_member.php',
+
+  UPDATE_ORDER_STATUS:'/admin_order/update_order_status.php',
+  GET_OFFERS: '/admin_offer/get_offers.php',
+  GET_PRODUCT_ATTRIBUTES: 'get_product_attributes.php',
+  GET_PRODUCT_MEASUREMENT_UNITS: 'get_product_measurement_units.php',
 };
 
 export default API;

@@ -2,6 +2,7 @@ import React, {useState, useEffect} from 'react';
 import {View, Text, StyleSheet, TouchableOpacity, Alert} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { ScrollView } from 'react-native';
 
 export default function Profile({navigation}) {
   const [userAdminAccessForTicketBooking, setUserAdminAccess] = useState(null);
@@ -31,7 +32,11 @@ export default function Profile({navigation}) {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-    <View style={styles.container}>
+    <ScrollView
+    style={{ flex: 1 }}
+    contentContainerStyle={styles.container}
+    showsVerticalScrollIndicator={false}
+  >
       <Text style={styles.title}>Profile</Text>
 
       <TouchableOpacity
@@ -69,6 +74,22 @@ export default function Profile({navigation}) {
         onPress={() => navigation.navigate('CategoryScreen')}>
         <Text style={styles.text}>Categories</Text>
       </TouchableOpacity>
+      <TouchableOpacity
+        style={styles.item}
+        onPress={() => navigation.navigate('AdminOrderListScreen')}>
+        <Text style={styles.text}>Orders</Text>
+      </TouchableOpacity>
+      <TouchableOpacity
+        style={styles.item}
+        onPress={() => navigation.navigate('AssignOfferScreen')}>
+        <Text style={styles.text}>Assign Offer</Text>
+      </TouchableOpacity>
+      <TouchableOpacity
+        style={styles.item}
+        onPress={() => navigation.navigate('AddOfferScreen')}>
+        <Text style={styles.text}>Add Offer</Text>
+      </TouchableOpacity>
+      
 
       {(userAdminAccessForTicketBooking !== 'pending' 
       && userAdminAccessForTicketBooking !== 'rejected') && 
@@ -80,7 +101,6 @@ export default function Profile({navigation}) {
         </TouchableOpacity>
       )}
 
-
       <TouchableOpacity
         style={styles.item}
         onPress={handleLogout}>
@@ -88,7 +108,7 @@ export default function Profile({navigation}) {
       </TouchableOpacity>
       
 
-    </View>
+    </ScrollView>
     </SafeAreaView>
   );
 }
@@ -99,9 +119,9 @@ const styles = StyleSheet.create({
   backgroundColor:"#fff"
   },
   container: {
-    flex: 1,
     padding: 20,
-    backgroundColor: '#fff'
+    backgroundColor: '#fff',
+    flexGrow: 1,
   },
   title: {
     fontSize: 22,

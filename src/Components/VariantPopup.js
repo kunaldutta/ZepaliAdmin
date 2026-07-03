@@ -1,4 +1,4 @@
-import React, {useState} from 'react';
+import React, {useState, useEffect} from 'react';
 import {
 View,
 Text,
@@ -10,27 +10,105 @@ StyleSheet,
 Dimensions
 } from 'react-native';
 import { colors } from '../styles/globalStyles';
+import {fetchMeasurementUnitsAPI} from '../services/adminAttributeService'
 
 const SCREEN_HEIGHT = Dimensions.get('window').height;
 
-export default function VariantPopup({visible,onClose,onSave}) {
+export default function VariantPopup({
+  visible,
+  categoryId,
+  onClose,
+  onSave
+}) {
 
 const [variants,setVariants] = useState([]);
 
 const [size,setSize] = useState('');
+
+const [units,setUnits] = useState([]);
+
+const [customUnit,setCustomUnit] =
+  useState('');
+
+const [showUnits,setShowUnits] =
+  useState(false);
+
 const [price,setPrice] = useState('');
 const [qty,setQty] = useState('');
+useEffect(() => {
+
+  if (
+    visible &&
+    categoryId
+  ) {
+
+    loadUnits();
+
+  }
+
+}, [visible, categoryId]);
+
+const loadUnits = async () => {
+
+  try {
+
+    const response =
+      await fetchMeasurementUnitsAPI(
+        categoryId
+      );
+
+    if (
+      response?.status
+    ) {
+
+      setUnits(
+        response.data || []
+      );
+
+    }
+
+  } catch (e) {
+
+    console.log(
+      'UNIT ERROR',
+      e
+    );
+
+  }
+
+};
 
 const addVariant = () => {
 
-if(!size || !price || !qty) return;
+if (
+  !size ||
+  !price ||
+  !qty
+) {
+  return;
+}
+
+const finalSize =
+  size === 'Other'
+    ? customUnit
+    : size;
+
+if (
+  !finalSize
+) {
+  Alert.alert(
+    'Error',
+    'Enter measurement'
+  );
+  return;
+}
 
 setVariants([
 ...variants,
 {
-size:size,
-price:price,
-qty:qty
+size: finalSize,
+price,
+qty
 }
 ]);
 
@@ -38,6 +116,12 @@ setSize('');
 setPrice('');
 setQty('');
 
+};
+
+const removeVariant = (indexToRemove) => {
+  setVariants(
+    variants.filter((_, index) => index !== indexToRemove)
+  );
 };
 
 return(
@@ -64,13 +148,72 @@ presentationStyle="overFullScreen"
 
 <View style={styles.row}>
 
+<TouchableOpacity
+  style={styles.input}
+  onPress={() =>
+    setShowUnits(
+      !showUnits
+    )
+  }
+>
+  <Text>
+    {size ||
+      'Select Unit'}
+  </Text>
+</TouchableOpacity>
+
+{showUnits && (
+
+<View
+  style={{
+    marginTop:10
+  }}
+>
+
+  {units.map(
+    item => (
+
+    <TouchableOpacity
+      key={item.id}
+      style={{
+        padding:10
+      }}
+      onPress={() => {
+
+        setSize(
+          item.unit_name
+        );
+
+        setShowUnits(
+          false
+        );
+
+      }}
+    >
+
+      <Text>
+        {item.unit_name}
+      </Text>
+
+    </TouchableOpacity>
+
+  ))}
+
+</View>
+
+)}
+{size === 'Other' && (
+
 <TextInput
-style={styles.input}
-placeholder="Size / Weight"
-value={size}
-onChangeText={setSize}
-placeholderTextColor={colors.placeholderTextColor}
+  style={styles.input}
+  placeholder="Enter Unit"
+  value={customUnit}
+  onChangeText={
+    setCustomUnit
+  }
 />
+
+)}
 
 <TextInput
 style={styles.input}
@@ -101,26 +244,39 @@ placeholderTextColor={colors.placeholderTextColor}
 {/* VARIANT LIST */}
 
 <FlatList
-data={variants}
-keyExtractor={(item,index)=>index.toString()}
-renderItem={({item})=>(
-<View style={styles.itemRow}>
+  data={variants}
+  keyExtractor={(item,index)=>index.toString()}
+  renderItem={({item,index})=>(
+    <View style={styles.itemRow}>
 
-<Text style={styles.item}>
-{item.size}
-</Text>
+      <Text style={styles.item}>
+        {item.size}
+      </Text>
 
-<Text style={styles.item}>
-₹ {item.price}
-</Text>
+      <Text style={styles.item}>
+        ₹ {item.price}
+      </Text>
 
-<Text style={styles.item}>
-Stock: {item.qty}
-</Text>
+      <Text style={styles.item}>
+        Stock: {item.qty}
+      </Text>
 
-</View>
-)}
+      <TouchableOpacity
+        onPress={() => removeVariant(index)}
+      >
+        <Text style={{color:'red'}}>Delete</Text>
+      </TouchableOpacity>
+
+    </View>
+  )}
 />
+
+<TouchableOpacity
+  style={styles.resetBtn}
+  onPress={() => setVariants([])}
+>
+  <Text style={{color:'#fff'}}>Clear All</Text>
+</TouchableOpacity>
 
 {/* SAVE BUTTON */}
 
@@ -222,6 +378,13 @@ padding:14,
 marginTop:20,
 alignItems:'center',
 borderRadius:6
-}
+},
+resetBtn:{
+  backgroundColor:'red',
+  padding:14,
+  marginTop:10,
+  alignItems:'center',
+  borderRadius:6
+},
 
 });
