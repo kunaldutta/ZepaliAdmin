@@ -89,6 +89,11 @@ export default function Profile({navigation}) {
         onPress={() => navigation.navigate('AddOfferScreen')}>
         <Text style={styles.text}>Add Offer</Text>
       </TouchableOpacity>
+      <TouchableOpacity
+        style={styles.item}
+        onPress={() => navigation.navigate('PrinterScreen')}>
+        <Text style={styles.text}>Print</Text>
+      </TouchableOpacity>
       
 
       {(userAdminAccessForTicketBooking !== 'pending' 

@@ -33,6 +33,7 @@ import AdminOrderDetailsScreen from './src/Screens/Orders/AdminOrderDetailsScree
 // Firebase + Notifee
 import messaging from '@react-native-firebase/messaging';
 import notifee, {AndroidImportance} from '@notifee/react-native';
+import PrinterScreen from './src/Screens/Printer/PrinterScreen';
 
 
 // Notification Service
@@ -153,6 +154,7 @@ function App(): JSX.Element {
           <Stack.Screen name="AddOfferScreen" component={AddOfferScreen} />
           <Stack.Screen name="AdminOrderListScreen" component={AdminOrderListScreen} />
           <Stack.Screen name="AdminOrderDetailsScreen" component={AdminOrderDetailsScreen} />
+          <Stack.Screen name="PrinterScreen" component={PrinterScreen} />
           
         </Stack.Navigator>
       </NavigationContainer>
